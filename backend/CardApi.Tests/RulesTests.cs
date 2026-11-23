@@ -44,6 +44,16 @@ public class GiftShopTests
         Assert.Equal(100, GiftShop.WelcomePoints);
     }
     [Fact]
+    public void DecorativeScissorsAndStampSet_AreToolsFor250() // round 47
+    {
+        foreach (var id in new[] { "tool-fancy-scissors", "tool-stamps" })
+        {
+            var item = GiftShop.Find(id)!;
+            Assert.Equal("tool", item.Kind);
+            Assert.Equal(250, item.Price);
+        }
+    }
+    [Fact]
     public void NewDrawingTools_AreToolsFor200()
     {
         foreach (var id in new[] { "tool-calligraphy", "tool-spray" })

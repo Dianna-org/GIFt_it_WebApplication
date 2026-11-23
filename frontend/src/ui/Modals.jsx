@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { useStore } from '../store.js';
 import { ANIMATION_LAYOUTS, PICTURE_LAYOUTS } from '../export/layouts.js';
-import { savePicture, saveGif, GIF_SIZE, pictureBlob, encodeGif } from '../export/exporter.js';
+import { savePicture, saveGif, GIF_SIZE, SEND_GIF_SIZE, SEND_PICTURE_SIZE, pictureBlob, encodeGif } from '../export/exporter.js';
 import { SendPanel } from './SendPanel.jsx';
 import { renderLayout, ANIM_SECONDS } from '../export/layouts.js';
 import { moderateArtwork, confirmDiscard, rewardDownload } from '../actions.js';
@@ -273,7 +273,8 @@ export function ExportModal() {
     try {
       const mod = await moderateArtwork();
       if (!mod.ok) { showToast(mod.reason, 'error'); return; }
-      const blob = mode === 'picture' ? await pictureBlob(sel, paper, bg, side) : await encodeGif(sel, paper, bg, setProgress, side);
+      // round 48: the version for sending is bigger and sharper (the card fills the picture, nothing covers it)
+      const blob = mode === 'picture' ? await pictureBlob(sel, paper, bg, side, { send: true }) : await encodeGif(sel, paper, bg, setProgress, side, { send: true });
       setSendFile(new File([blob], `${name}.${mode === 'picture' ? 'png' : 'gif'}`, { type: blob.type }));
       showToast(await rewardDownload(mode === 'picture' ? 'picture' : 'gif', 'Your card is ready to send'), 'success');
     } catch (e) { showToast('Could not create the file: ' + e.message, 'error'); } finally { setProgress(null); }
@@ -305,7 +306,7 @@ export function ExportModal() {
         </div>
         <div className="preview">
           <canvas ref={big} />
-          <p className="muted">The background uses your current colour. {mode === 'picture' ? 'PNG, 1600×1200.' : `Looping GIF, ${GIF_SIZE[0]}×${GIF_SIZE[1]}.`}</p>
+          <p className="muted">The background uses your current colour. {mode === 'picture' ? 'PNG, 1600×1200.' : `Looping GIF, ${GIF_SIZE[0]}×${GIF_SIZE[1]}.`} When you send it, the card is made bigger and sharper ({mode === 'picture' ? `${SEND_PICTURE_SIZE[0]}×${SEND_PICTURE_SIZE[1]}` : `${SEND_GIF_SIZE[0]}×${SEND_GIF_SIZE[1]}`}) so your writing is easy to read.</p>
           {progress !== null ? (
             <button className="btn primary wide" disabled>{mode === 'picture' ? 'Preparing…' : `Making GIF… ${Math.round(progress * 100)}%`}</button>
           ) : (

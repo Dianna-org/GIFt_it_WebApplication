@@ -79,6 +79,7 @@ public static class GiftShop
         new("tapes-pastel", "tapes", 100), new("tapes-bright", "tapes", 100),
         new("tools-golden", "tools", 150), new("tools-pastel", "tools", 150), new("tools-wooden", "tools", 150),
         new("tool-calligraphy", "tool", 200), new("tool-spray", "tool", 200), // brand-new drawing tools (round 41)
+        new("tool-fancy-scissors", "tool", 250), new("tool-stamps", "tool", 250), // decorative scissors, stamp set (round 47)
     };
 
     /// <summary>Round 44: gift points expire after this many days of not using the app at all.</summary>

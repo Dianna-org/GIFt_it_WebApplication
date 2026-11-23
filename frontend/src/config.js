@@ -53,6 +53,8 @@ export const TOOL_LABELS = {
   picker: 'Pick a colour from the card',
   tape: 'Washi tape',
   scissors: 'Scissors',
+  fancyScissors: 'Decorative scissors', // gift shop (round 47)
+  stamp: 'Stamp set', // gift shop (round 47)
   sticker: 'Stickers',
   text: 'Text box',
   shapes: 'Shapes',

@@ -84,6 +84,13 @@ export const useStore = create((set, get) => ({
   stickerId: 'star',
   stickerSize: 220,
   stickerRot: 0,
+  // round 47 (gift shop): decorative scissors' edge, and the stamp set's design / ink / size / tilt
+  edge: 'zigzag',
+  edgeSize: 'medium',
+  stampId: 'heart',
+  stampInk: 'lots',
+  stampSize: 160,
+  stampTilt: true,
   // the next text to place (round 38: + alignment, underline, strikethrough, list, letter and line spacing)
   // gift shop (round 40): the tools' look and each tape roll's design (only items the account owns are used)
   toolSkin: read('giftit.toolSkin', 'classic'),

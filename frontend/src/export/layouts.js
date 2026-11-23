@@ -54,7 +54,7 @@ function creased(art) {
 }
 
 /** Draws the card artwork (an open spread) centred at (cx, cy) with width cw. Shadows follow the paper's shape. */
-function card(ctx, art, cx, cy, cw, { rot = 0, sx = 1, transform, shadow = true } = {}) {
+function drawCard(ctx, art, cx, cy, cw, { rot = 0, sx = 1, transform, shadow = true } = {}) {
   const ch = (cw * art.height) / art.width;
   ctx.save();
   ctx.translate(cx, cy);
@@ -196,14 +196,20 @@ function title(ctx, w, y, t, text = 'Happy Birthday!') {
   ctx.restore();
 }
 
-/** Paints a layout. `art` is the flat card canvas. Everything loops with period ANIM_SECONDS. */
-export function renderLayout(canvas, layoutId, art, bg, t = 0.6, backArt = null) {
+/**
+ * Paints a layout. `art` is the flat card canvas. Everything loops with period ANIM_SECONDS.
+ * `focus` (round 48, cards SENT to someone): the card is 1.25× bigger, a little closer to the middle, and drawn
+ * LAST, so the cake, flowers, balloons, confetti and sparkles stay around and behind it and never cover the writing.
+ */
+export function renderLayout(canvas, layoutId, art, bg, t = 0.6, backArt = null, { focus = false } = {}) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height, u = w / 1600;
   const aspect = art.height / art.width;
   backdrop(ctx, w, h, bg);
   const cw = (cx) => Math.min(cx, (h * 0.62) / aspect);
   const p = (t / ANIM_SECONDS) * TAU;
+  const later = [];
+  const card = focus ? (...args) => later.push(args) : drawCard;
 
   switch (layoutId) {
     case 'classic':
@@ -271,5 +277,12 @@ export function renderLayout(canvas, layoutId, art, bg, t = 0.6, backArt = null)
     }
     default:
       card(ctx, art, w / 2, h / 2, cw(w * 0.6));
+  }
+  if (focus) {
+    // 1.25× bigger (as much as fits), a little closer to the middle, and on top of everything
+    for (const [, a, cx, cy, cwid, opt = {}] of later) {
+      const big = Math.min(cwid * 1.25, w * 0.8, (h * (layoutId === 'text' ? 0.66 : 0.8)) / aspect);
+      drawCard(ctx, a, cx + (w / 2 - cx) * 0.3, layoutId === 'text' ? Math.max(cy, h * 0.6) : cy + (h / 2 - cy) * 0.3, big, opt);
+    }
   }
 }

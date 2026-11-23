@@ -1,3 +1,5 @@
+import { decorateCut } from './edges.js';
+import { makeStampPrint, stampMask } from './stamps.js';
 import { cardDims, PAPER_COLOR, TAPE_PATTERNS } from '../config.js';
 import { EXTRA_TAPES, registerTapeLookup } from '../shop/catalog.js';
 import { BLEND, renderStroke, resample, drawSparkle, UNITS, keepUnits, drawStrokeRange } from './brushes.js';
@@ -583,6 +585,32 @@ export class CardPaper {
     this.placeObject(face, { x: x - r, y: y - r, w: r * 2, h: r * 2 }, (g) => at(g, art, true), { protect: (pg) => at(pg, sil, false), cover: (g) => at(g, sil, false) });
     this.emit();
   }
+  /**
+   * Round 47 (stamp set): one print of a rubber stamp, in the ink layer (so the eraser can take it away and it
+   * never covers stickers). Every press makes a new print (engine/stamps.js): with less ink it is patchier, and
+   * with little ink only a part of the design prints – never the same part twice running. `tilt` turns each
+   * print a few degrees, like a real hand-held stamp.
+   */
+  placeStamp(face, { id, x, y, size, color, ink, tilt }) {
+    const F = this.faces[face];
+    const print = makeStampPrint({ id, size, color, ink, prevSpot: this.lastStampSpot ?? -1 });
+    if (print.spot >= 0) this.lastStampSpot = print.spot;
+    const rot = tilt ? (Math.random() - 0.5) * 0.17 : 0;
+    const r = size * 0.75 + 4;
+    this.record(face, { x: x - r, y: y - r, w: r * 2, h: r * 2 });
+    this.touched = true;
+    const s = ctx2d(this.scratch);
+    s.clearRect(0, 0, this.w, this.h);
+    s.save(); s.translate(x, y); s.rotate(rot); s.drawImage(print.canvas, -size / 2, -size / 2, size, size); s.restore();
+    if (F.hasProtect) { s.save(); s.globalCompositeOperation = 'destination-out'; s.drawImage(F.protect, 0, 0); s.restore(); }
+    // ink soaks into the paper: multiply keeps what is underneath showing through, like real stamp ink
+    const g = ctx2d(F.ink);
+    g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = print.alpha; g.drawImage(this.scratch, 0, 0); g.restore();
+    s.clearRect(0, 0, this.w, this.h);
+    F.used = true;
+    this.emit();
+    return print;
+  }
   silhouette(id) {
     this._sil = this._sil || {};
     if (!this._sil[id]) {
@@ -666,7 +694,7 @@ export class CardPaper {
     this.ghost = g;
   }
   ghostRect(gh) {
-    if (gh.kind === 'sticker') { const r = gh.size * 0.75 + 8; return { x: gh.x - r, y: gh.y - r, w: r * 2, h: r * 2 }; }
+    if (gh.kind === 'sticker' || gh.kind === 'stamp') { const r = gh.size * 0.75 + 8; return { x: gh.x - r, y: gh.y - r, w: r * 2, h: r * 2 }; }
     if (gh.kind === 'text') { const b = this.textBoxFor(gh.spec, gh.x, gh.y); return { x: b.x - b.w / 2 - 12, y: b.y - b.h / 2 - 12, w: b.w + 24, h: b.h + 24 }; }
     if (gh.kind === 'tapecut') return boundsOf([gh.A, gh.B], 8);
     if (gh.kind === 'shape') return shapeBounds(gh.shape, gh.shape.width + 8);
@@ -778,10 +806,11 @@ export class CardPaper {
   }
 
   // ---------- cutting the card ----------
-  beginCut(face, pt) {
+  /** `deco` (round 47, decorative scissors): { edge, period, seed } – the cut gets that patterned edge. */
+  beginCut(face, pt, deco = null) {
     const p = this.toInside(face, pt);
     // which half of the sheet the cut is made in (matters when the card is folded shut)
-    this.cutting = { face, half: p.x < this.w / 2 ? 'left' : 'right', points: [p] };
+    this.cutting = { face, half: p.x < this.w / 2 ? 'left' : 'right', points: [p], deco };
     this.dirty = true;
   }
   addCutPoint(face, pt) {
@@ -813,7 +842,7 @@ export class CardPaper {
     this.extendCutEnds();
     this.cutting = null;
     // scissors that only went through the desk (never over paper) change nothing
-    const pts = c.points;
+    const pts = this.cutLine(c);
     let touches = false;
     for (let i = 1; i < pts.length && !touches; i++) {
       const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
@@ -825,7 +854,7 @@ export class CardPaper {
     g.save(); g.globalCompositeOperation = 'destination-out';
     if (onlyHalf) { g.beginPath(); g.rect(c.half === 'left' ? 0 : this.w / 2, 0, this.w / 2, this.h); g.clip(); }
     g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); c.points.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke();
+    g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke();
     g.restore();
     this.isCut = true; this.cutChanged(); this.touched = true;
     const { labels, pieces } = labelPieces(this.readCutAlpha(), this.w, this.h, Math.round(this.w * this.h * 0.002));
@@ -837,6 +866,10 @@ export class CardPaper {
     this.choice = { labels, pieces, hover: -1 };
     this.emit();
     return pieces.length;
+  }
+  /** The line that is really cut: the hand's path, or its patterned version for the decorative scissors. */
+  cutLine(c) {
+    return c.deco ? decorateCut(c.points, c.deco.edge, c.deco.period, c.deco.seed) : c.points;
   }
   pieceAt(face, pt) {
     if (!this.choice) return -1;
@@ -926,8 +959,8 @@ export class CardPaper {
     if (this.cutting) {
       g.save();
       if (face === 'outside') { g.translate(this.w, 0); g.scale(-1, 1); }
-      g.strokeStyle = '#3b3b3b'; g.lineWidth = 2.5; g.setLineDash([10, 7]);
-      g.beginPath(); this.cutting.points.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke();
+      g.strokeStyle = '#3b3b3b'; g.lineWidth = this.cutting.deco ? 1.6 : 2.5; g.setLineDash(this.cutting.deco ? [] : [10, 7]); // the patterned edge shows best as a thin line
+      g.beginPath(); this.cutLine(this.cutting).forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke();
       g.restore();
     }
     if (this.fall) {
@@ -1065,6 +1098,12 @@ export class CardPaper {
     if (gh.kind === 'sticker') {
       g.save(); g.globalAlpha = 0.75; g.translate(gh.x, gh.y); g.rotate(gh.rot);
       g.drawImage(stickerCanvas(gh.id), -gh.size / 2, -gh.size / 2, gh.size, gh.size); g.restore();
+    } else if (gh.kind === 'stamp') {
+      // where the stamp will come down: the design faintly, with a dashed square around it
+      g.save(); g.translate(gh.x, gh.y);
+      g.globalAlpha = 0.28; g.drawImage(stampTinted(gh.id, gh.size, gh.color), -gh.size / 2, -gh.size / 2, gh.size, gh.size);
+      g.globalAlpha = 0.7; g.strokeStyle = '#6b5a45'; g.lineWidth = 1.5; g.setLineDash([6, 5]);
+      g.strokeRect(-gh.size / 2, -gh.size / 2, gh.size, gh.size); g.restore();
     } else if (gh.kind === 'text') {
       const box = this.textBoxFor(gh.spec, gh.x, gh.y); // the preview is drawn exactly like the placed text
       g.save(); g.globalAlpha = 0.85; this.paintTextBox(g, box); g.restore();
@@ -1244,4 +1283,19 @@ export class CardPaper {
     this.paperColor = color;
     this.emit();
   }
+}
+
+/** The stamp design in a colour (for the preview where it will land), cached. */
+const tintCache = new Map();
+function stampTinted(id, size, color) {
+  const px = Math.max(8, Math.round(size)), key = `${id}|${px}|${color}`;
+  if (!tintCache.has(key)) {
+    if (tintCache.size > 30) tintCache.clear();
+    const c = document.createElement('canvas'); c.width = c.height = px;
+    const g = c.getContext('2d');
+    g.drawImage(stampMask(id, px), 0, 0);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, px, px);
+    tintCache.set(key, c);
+  }
+  return tintCache.get(key);
 }

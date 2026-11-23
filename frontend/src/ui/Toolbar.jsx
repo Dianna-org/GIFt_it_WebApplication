@@ -13,6 +13,8 @@ import { eraseAllWithConfirm } from '../actions.js';
 import { ZoomControls } from './Zoom.jsx';
 import { heldToolId, putBackTool } from '../scene/Desk.jsx';
 import { SHAPES, drawShape } from '../engine/shapeLibrary.js';
+import { EDGES, EDGE_SIZES, decorateCut } from '../engine/edges.js';
+import { STAMPS, STAMP_INKS, stampMask } from '../engine/stamps.js';
 import { pointer } from '../scene/pointer.js';
 import { containsProfanity } from '../moderation.js';
 import { applyKbdHighlight, KEY_HELP } from './keys.js';
@@ -122,6 +124,89 @@ function StickerButton({ id }) {
     <button className={'stk' + (stickerId === id ? ' on' : '')} onClick={() => setSticker({ stickerId: id })} title={id}>
       <img src={url} alt={id} />
     </button>
+  );
+}
+
+// ---------------------------------------------------------------- gift shop tools of round 47
+/** Little picture of a decorative edge: a strip of paper cut with it. */
+const edgeIcons = {};
+function edgeIcon(id) {
+  if (!edgeIcons[id]) {
+    const c = document.createElement('canvas'); c.width = 120; c.height = 44;
+    const g = c.getContext('2d');
+    const line = decorateCut([{ x: -10, y: 22 }, { x: 130, y: 22 }], id, 22, 5);
+    g.fillStyle = '#f3ead8'; g.strokeStyle = '#8a7b6b'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(-10, 60); line.forEach((p) => g.lineTo(p.x, p.y)); g.lineTo(130, 60); g.closePath(); g.fill(); g.stroke();
+    edgeIcons[id] = c.toDataURL();
+  }
+  return edgeIcons[id];
+}
+
+/** Decorative scissors: which edge, and how big the pattern is. */
+function FancyScissorsOptions() {
+  const edge = useStore((s) => s.edge);
+  const edgeSize = useStore((s) => s.edgeSize);
+  return (
+    <>
+      <p className="muted">Cut the card like with the normal scissors – the cut gets a patterned edge. The thin line shows exactly where it will be cut.</p>
+      <div className="edge-grid" data-kbd="choice">
+        {EDGES.map((e) => (
+          <button key={e.id} className={'edge-btn' + (edge === e.id ? ' on' : '')} onClick={() => useStore.setState({ edge: e.id })} title={`${e.label} – ${e.hint}`}>
+            <img src={edgeIcon(e.id)} alt="" /><span>{e.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="seg" data-kbd="choice" role="group" aria-label="Pattern size">
+        <span className="seg-label">Pattern size</span>
+        {EDGE_SIZES.map((z) => <button key={z.id} className={edgeSize === z.id ? 'on' : ''} onClick={() => useStore.setState({ edgeSize: z.id })}>{z.label}</button>)}
+      </div>
+    </>
+  );
+}
+
+/** A stamp design's button picture (the design in dark ink). */
+const stampIcons = {};
+function stampIcon(id) {
+  if (!stampIcons[id]) {
+    const c = document.createElement('canvas'); c.width = c.height = 72;
+    const g = c.getContext('2d');
+    g.drawImage(stampMask(id, 72), 0, 0);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#5b3a1e'; g.fillRect(0, 0, 72, 72);
+    stampIcons[id] = c.toDataURL();
+  }
+  return stampIcons[id];
+}
+
+/** Stamp set: design, amount of ink (with what it does), size and the little random tilt. */
+function StampOptions() {
+  const stampId = useStore((s) => s.stampId);
+  const ink = useStore((s) => s.stampInk);
+  const size = useStore((s) => s.stampSize);
+  const tilt = useStore((s) => s.stampTilt);
+  return (
+    <>
+      <div className="stickers stamp-grid" data-kbd="choice">
+        {STAMPS.map((d) => (
+          <button key={d.id} className={'stk' + (stampId === d.id ? ' on' : '')} onClick={() => useStore.setState({ stampId: d.id })} title={d.label}>
+            <img src={stampIcon(d.id)} alt={d.label} />
+          </button>
+        ))}
+      </div>
+      <div className="seg ink-seg" data-kbd="choice" role="group" aria-label="Amount of ink">
+        <span className="seg-label">Ink</span>
+        {STAMP_INKS.map((k) => (
+          <button key={k.id} className={ink === k.id ? 'on' : ''} onClick={() => useStore.setState({ stampInk: k.id })} title={k.hint}>
+            <span className={'ink-dot ' + k.id} />{k.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted small-note">{STAMP_INKS.find((k) => k.id === ink)?.hint}{ink !== 'lots' && ' – every print comes out different.'}</p>
+      <div className="grid3">
+        <Slider label="Size" value={size} min={50} max={420} onChange={(v) => useStore.setState({ stampSize: v })} />
+        <label className="check"><input type="checkbox" checked={tilt} onChange={(e) => useStore.setState({ stampTilt: e.target.checked })} /> A little random tilt</label>
+      </div>
+      <p className="muted">Click the card to stamp. The ink is the colour chosen below; the eraser takes prints away.</p>
+    </>
   );
 }
 
@@ -437,6 +522,9 @@ export function ToolOptions() {
         ? <p className="muted">Drag a straight line across the tape to cut it (any angle). The scissors only cut the tape now – the card is safe.</p>
         : <p className="muted">Cut the card any way you like: press and drag along the cut. Start from outside the card to cut in from an edge. If the card falls into pieces you choose which one to keep.</p>)}
 
+      {tool === 'fancyScissors' && <FancyScissorsOptions />}
+      {tool === 'stamp' && <StampOptions />}
+
       {tool === 'sticker' && (
         <>
           <div className="stickers" data-kbd="choice">{stickersFor(usableIds(user)).map((s) => <StickerButton key={s.id} id={s.id} />)}</div>
@@ -453,7 +541,7 @@ export function ToolOptions() {
 
       {tool === 'text' && <TextOptions />}
 
-      {(draw || tool === 'text' || tool === 'picker' || tool === 'bucket' || tool === 'shapes' || !tool) && <ColorPalette />}
+      {(draw || tool === 'text' || tool === 'picker' || tool === 'bucket' || tool === 'shapes' || tool === 'stamp' || !tool) && <ColorPalette />}
     </div>
   );
 }

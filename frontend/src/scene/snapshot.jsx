@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TOOL_SKINS } from '../shop/catalog.js';
 import {
-  Brush, CalligraphyPen, Eraser, GlitterPen, Marker, PaintBucket, Scissors, SkinOverride, SprayCan, TapeRoll,
+  Brush, CalligraphyPen, Eraser, GlitterPen, Marker, PaintBucket, RubberStamp, Scissors, SkinOverride, SprayCan, TapeRoll,
 } from './models.jsx';
 
 const W = 460, H = 240;
@@ -122,9 +122,10 @@ function ToolScene({ tool, sample }) {
         <meshStandardMaterial attach="material-2" color="#f4f1ea" /><meshStandardMaterial attach="material-3" color="#f4f1ea" />
         <meshStandardMaterial attach="material-4" map={tex} roughness={0.9} /><meshStandardMaterial attach="material-5" color="#f4f1ea" />
       </mesh>
-      {tool === 'calligraphy'
-        ? <Lying x={0.6} y={-0.95} yaw={0.5} r={0.1}><CalligraphyPen color="#3d2c6b" /></Lying>
-        : <Lying x={0.55} y={-0.95} yaw={0.35} r={0.28}><SprayCan color="#f15bb5" /></Lying>}
+      {tool === 'calligraphy' ? <Lying x={0.6} y={-0.95} yaw={0.5} r={0.1}><CalligraphyPen color="#3d2c6b" /></Lying>
+        : tool === 'spray' ? <Lying x={0.55} y={-0.95} yaw={0.35} r={0.28}><SprayCan color="#f15bb5" /></Lying>
+          : tool === 'fancyScissors' ? <Lying x={0.9} y={-0.95} yaw={0.3} r={0.1}><group scale={0.75}><Scissors fancy openRef={{ current: 0.55 }} /></group></Lying>
+            : <group position={[1.35, -0.75, 0.01]} rotation={[0, 0, 0.25]}><RubberStamp color="#d62f5b" design="heart" /></group>}
     </>
   );
 }

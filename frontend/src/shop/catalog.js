@@ -79,10 +79,13 @@ export const SHOP_SECTIONS = [
     items: ['tools-golden', 'tools-pastel', 'tools-wooden'].map((id) => ({ id, name: TOOL_SKINS[id].name, desc: 'Change how your tools look – switch any time.', preview: { skin: id } })),
   },
   {
-    title: 'New drawing tools', note: 'Brand-new tools for your desk – they wait there next to the pens, in your colour.',
+    title: 'New tools', note: 'Brand-new tools for your desk – they wait there next to the others, in your colour.',
     items: [
       { id: 'tool-calligraphy', name: 'Calligraphy pen', desc: 'A flat nib: thick and thin strokes depending on which way you move – beautiful lettering.', preview: { tool: 'calligraphy' } },
       { id: 'tool-spray', name: 'Spray can', desc: 'Soft, speckled spray paint – go over a spot again to make it stronger.', preview: { tool: 'spray' } },
+      // round 47
+      { id: 'tool-fancy-scissors', name: 'Decorative scissors', desc: 'Cut the card with a patterned edge: zigzag, scallops, waves, castle, postage stamp, ric-rac or torn paper – in 3 sizes.', preview: { tool: 'fancyScissors' } },
+      { id: 'tool-stamps', name: 'Stamp set', desc: '10 rubber stamps (heart, star, flower, crown, cake, balloon, butterfly, paw, sun, Happy Birthday) in any ink colour. Lots of ink = clear prints; less ink = patchy, different every time.', preview: { tool: 'stamp' } },
     ],
   },
 ];

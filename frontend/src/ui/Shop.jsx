@@ -4,6 +4,9 @@ import { api } from '../api.js';
 import { stickerCanvas } from '../engine/stickers.js';
 import { tapePatternById } from '../engine/paper.js';
 import { renderStroke } from '../engine/brushes.js';
+import { decorateCut } from '../engine/edges.js';
+import { makeStampPrint } from '../engine/stamps.js';
+import { makeRng } from '../engine/random.js';
 import { SHOP_SECTIONS, TOOL_SKINS, owns } from '../shop/catalog.js';
 import { cachedShopPicture, shopPicture } from '../scene/snapshot.jsx';
 
@@ -139,6 +142,8 @@ function trialHint(id) {
   if (id.startsWith('stickers-')) return 'Pick up the sticker sheet – the new stickers are in its panel.';
   if (id.startsWith('tapes-')) return 'Pick up a tape roll and choose a “Tape design” in its panel.';
   if (id.startsWith('tools-')) return 'Your tools wear this look now – pick them up and use them.';
+  if (id === 'tool-fancy-scissors') return 'The purple scissors are on your desk – choose an edge and cut the card.';
+  if (id === 'tool-stamps') return 'The stamp is on your desk – choose a design and how much ink, then click the card.';
   return 'It is on your desk next to the pens – pick it up and draw.';
 }
 
@@ -266,6 +271,31 @@ function sampleCanvas(tool, onPaper = false) {
   c.width = 460; c.height = 220;
   const g = c.getContext('2d');
   if (onPaper) { g.fillStyle = '#f7f4ec'; g.fillRect(0, 0, c.width, c.height); }
+  // round 47: the decorative scissors show pieces of paper cut with three of their edges…
+  if (tool === 'fancyScissors') {
+    if (onPaper) { g.fillStyle = '#e4d6bd'; g.fillRect(0, 0, c.width, c.height); }
+    [['zigzag', '#f9c6d6', 18], ['scallop', '#c9e4f6', 88], ['deckle', '#fbe27a', 158]].forEach(([edge, color, y], i) => {
+      const top = decorateCut([{ x: -20, y }, { x: 480, y }], edge, 30, 3 + i);
+      const bottom = decorateCut([{ x: 480, y: y + 52 }, { x: -20, y: y + 52 }], edge, 30, 9 + i);
+      g.save(); g.shadowColor = 'rgba(60,40,0,.25)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = color;
+      g.beginPath(); [...top, ...bottom].forEach((p, k) => (k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); g.fill(); g.restore();
+    });
+    samples[key] = c;
+    return c;
+  }
+  // …and the stamp set prints with lots, some and little ink
+  if (tool === 'stamp') {
+    [['heart', '#d62f5b', 'lots', 80, 62], ['star', '#3d5ccc', 'lots', 200, 70], ['birthday', '#7a1730', 'lots', 350, 80],
+      ['heart', '#d62f5b', 'medium', 80, 165], ['flower', '#2a9d8f', 'medium', 200, 160], ['heart', '#d62f5b', 'low', 300, 160], ['heart', '#d62f5b', 'low', 400, 165]]
+      .forEach(([id, color, ink, x, y], i) => {
+        const size = id === 'birthday' ? 150 : 100;
+        const pr = makeStampPrint({ id, size, color, ink, rand: makeRng(41 + i * 13) , prevSpot: i === 6 ? 4 : -1 });
+        g.save(); g.globalAlpha = pr.alpha; g.globalCompositeOperation = 'multiply'; g.translate(x, y); g.rotate((i % 3 - 1) * 0.06);
+        g.drawImage(pr.canvas, -size / 2, -size / 2); g.restore();
+      });
+    samples[key] = c;
+    return c;
+  }
   const wave = (y0, amp, turns) => Array.from({ length: 120 }, (_, i) => ({ x: 40 + i * 3.2, y: y0 + Math.sin((i / 119) * Math.PI * 2 * turns) * amp }));
   const loops = Array.from({ length: 160 }, (_, i) => { const t = i / 159; return { x: 50 + t * 330 + Math.cos(t * Math.PI * 8) * 34, y: 110 + Math.sin(t * Math.PI * 8) * 52 }; });
   const strokes = tool === 'calligraphy'

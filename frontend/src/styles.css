@@ -426,3 +426,19 @@ body.zoom-panning, body.zoom-panning .desk canvas { cursor: grabbing !important;
 .send-mail { background: #fffcf4; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .send-panel .small { font-size: 12px; margin: 0; }
 @media (max-width: 600px) { .send-head { grid-template-columns: 96px 1fr auto; } .send-head img { width: 96px; } }
+
+/* round 47: decorative scissors and stamp set panels */
+.edge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 6px 0; }
+.edge-btn { display: grid; gap: 2px; justify-items: center; background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 4px; font-size: 12px; font-weight: 700; }
+.edge-btn.on { border-color: var(--accent); background: #e7f5f2; }
+.edge-btn img { width: 100%; height: 30px; object-fit: cover; }
+.seg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.seg-label { font-weight: 700; font-size: 13px; margin-right: 4px; }
+.seg button { border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font: 700 13px/1.2 inherit; display: inline-flex; align-items: center; gap: 6px; }
+.seg button.on { border-color: var(--accent); background: #e7f5f2; }
+.ink-dot { width: 14px; height: 14px; border-radius: 50%; background: #5b3a1e; display: inline-block; }
+.ink-dot.medium { background: radial-gradient(circle at 30% 35%, transparent 22%, #5b3a1e 24%) , #5b3a1e; opacity: .7; -webkit-mask: radial-gradient(circle at 70% 60%, transparent 18%, #000 20%); mask: radial-gradient(circle at 70% 60%, transparent 18%, #000 20%); }
+.ink-dot.low { background: #5b3a1e; opacity: .3; -webkit-mask: radial-gradient(circle at 35% 40%, #000 30%, transparent 55%); mask: radial-gradient(circle at 35% 40%, #000 30%, transparent 55%); }
+.stamp-grid .stk img { padding: 4px; box-sizing: border-box; }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
+.small-note { font-size: 12px; margin: 0 0 4px; }

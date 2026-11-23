@@ -10,7 +10,7 @@ import { Card, canvasToWorld, cardCutOnDesk, cardIsOpen, cardMeshes, putCardDown
 import { movePointer, pointer } from './pointer.js';
 import { aimCamera, hitCardPlane, inZoomedView, offsetOf, SPLIT, startZoomPan, zoomView } from './zoom.js';
 import {
-  Brush, CalligraphyPen, Crayon, Eraser, GlitterPen, Highlighter, HeldSticker, Marker, PaintBucket, PatternPen, Scissors, ShapeStencil, SprayCan, StickerSheet, TapeRoll, TextPad,
+  Brush, CalligraphyPen, Crayon, RubberStamp, Eraser, GlitterPen, Highlighter, HeldSticker, Marker, PaintBucket, PatternPen, Scissors, ShapeStencil, SprayCan, StickerSheet, TapeRoll, TextPad,
 } from './models.jsx';
 
 const Z = new THREE.Vector3(0, 0, 1);
@@ -41,6 +41,9 @@ const DEFS = [
   { id: 'sticker', tool: 'sticker', kind: 'sheet', home: [-10.0, -3.65], yaw: 1.5708, label: 'Stickers' },
   { id: 'text', tool: 'text', kind: 'pad', home: [-7.2, -3.0], yaw: -0.12, label: 'Text box' },
   { id: 'shapes', tool: 'shapes', kind: 'pad', home: [-5.5, -3.35], yaw: 0.1, label: 'Shapes – squares, circles, stars, hearts, presents…' },
+  // gift shop (round 47): decorative scissors and the stamp set, only for their owners
+  { id: 'fancyScissors', tool: 'fancyScissors', kind: 'scissors', len: 2.2, width: 1.2, home: [-8.45, 3.15], yaw: 1.45, r: 0.1, scale: 0.75, item: 'tool-fancy-scissors', label: 'Decorative scissors – cut the card with a patterned edge' },
+  { id: 'stamp', tool: 'stamp', kind: 'stamp', home: [-4.75, 0.35], yaw: 0.12, item: 'tool-stamps', label: 'Stamp set – press it on the card' },
 ];
 const DESK_CENTRE_X = -3.2; // the camera looks between the tools and the card
 /** Is this tool on the desk? Gift shop tools only for their owner (or while trying them, round 42). */
@@ -65,10 +68,10 @@ function underCursor(out, p, lift, eye) {
 }
 
 function restPose(def, spot) {
-  const flat = def.kind === 'roll' || def.kind === 'sheet' || def.kind === 'pad' || def.kind === 'bucket';
+  const flat = def.kind === 'roll' || def.kind === 'sheet' || def.kind === 'pad' || def.kind === 'bucket' || def.kind === 'stamp';
   const x = spot ? spot.x : def.home[0], y = spot ? spot.y : def.home[1];
   const yaw = (def.yaw || 0) + (spot ? spot.yaw : 0);
-  const pos = new THREE.Vector3(x, y, def.kind === 'roll' ? 0.18 : def.kind === 'bucket' ? 0 : flat ? 0.045 : def.r || 0.15);
+  const pos = new THREE.Vector3(x, y, def.kind === 'roll' ? 0.18 : def.kind === 'bucket' || def.kind === 'stamp' ? 0 : flat ? 0.045 : def.r || 0.15);
   const quat = flat ? new THREE.Quaternion().setFromAxisAngle(Z, yaw) : def.kind === 'eraser' ? eraserHome(yaw) : qHome(yaw);
   return { pos, quat };
 }
@@ -85,9 +88,9 @@ function toolFootprint(def, spot) {
     for (let t = 0; t <= def.len + 1e-6; t += 0.25) {
       for (const o of [-half, 0, half]) pts.push({ x: x + c * t - sn * o, y: y + sn * t + c * o });
     }
-  } else if (def.kind === 'roll' || def.kind === 'bucket') { // round things: a roll of tape, the paint bucket
+  } else if (def.kind === 'roll' || def.kind === 'bucket' || def.kind === 'stamp') { // round things: a roll of tape, the paint bucket, the stamp
     pts.push({ x, y });
-    for (const r of (def.kind === 'bucket' ? [0.25, 0.48] : [0.3, 0.56])) for (let k = 0; k < 14; k++) pts.push({ x: x + Math.cos((k / 14) * Math.PI * 2) * r, y: y + Math.sin((k / 14) * Math.PI * 2) * r });
+    for (const r of (def.kind === 'bucket' || def.kind === 'stamp' ? [0.25, 0.48] : [0.3, 0.56])) for (let k = 0; k < 14; k++) pts.push({ x: x + Math.cos((k / 14) * Math.PI * 2) * r, y: y + Math.sin((k / 14) * Math.PI * 2) * r });
   } else { // flat things: a rectangle around the centre
     const [hw, hh] = def.kind === 'sheet' ? [0.71, 0.99] : [0.55, 0.78];
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
@@ -318,6 +321,7 @@ function ToolItem({ def }) {
   const tool = useStore((s) => s.tool);
   const tapePattern = useStore((s) => s.tapePattern);
   const color = useStore((s) => s.color);
+  const stampId = useStore((s) => s.stampId);
   const spot = useStore((s) => s.spots[def.id]);
   const pendingHere = useStore((s) => def.kind === 'roll' && s.paper.pendingTape?.pattern.id === def.variant);
   useStore((s) => (def.kind === 'roll' ? `${s.rollDesign[def.variant] || ''}|${(s.user?.owned || []).length}|${s.trial?.id || ''}` : '')); // re-draw a roll when its design changes
@@ -428,6 +432,12 @@ function ToolItem({ def }) {
       underCursor(tmpPos, p, 0.95, state.raycaster.ray.origin);
       tmpQuat.setFromEuler(new THREE.Euler(-0.55 - pour * 0.6, 0.35, 0));
       k = Math.max(k, 1 - Math.exp(-dt * 30));
+    } else if (def.kind === 'stamp') {
+      // held upright above the card; comes down onto the paper for a moment at every print (round 47)
+      const since = now - pointer.placedAt, press = since < 320 ? Math.sin((since / 320) * Math.PI) : 0;
+      underCursor(tmpPos, p, (pointer.onCard ? 0.75 : 1.0) - press * 0.7, state.raycaster.ray.origin);
+      tmpQuat.setFromEuler(new THREE.Euler(-0.12 * (1 - press), 0.08 * (1 - press), 0));
+      k = Math.max(k, 1 - Math.exp(-dt * (press ? 60 : 30)));
     } else if (def.kind === 'pad') {
       // keep the notepad beside the text box, never on top of it
       let ox = 0.9, oy = -0.4;
@@ -492,6 +502,8 @@ function ToolItem({ def }) {
     case 'bucket': model = <PaintBucket color={color} />; break;
     case 'eraser': model = <Eraser />; break;
     case 'scissors': model = <Scissors openRef={open} />; break;
+    case 'fancyScissors': model = <Scissors openRef={open} fancy />; break;
+    case 'stamp': model = <RubberStamp color={color} design={stampId} />; break;
     case 'sticker': model = <StickerSheet />; break;
     case 'text': model = <TextPad />; break;
     case 'shapes': model = <ShapeStencil />; break;

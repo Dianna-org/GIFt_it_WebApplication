@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { stickerCanvas, STICKERS } from '../engine/stickers.js';
+import { stampMask } from '../engine/stamps.js';
 import { tapePatternById } from '../engine/paper.js';
 import { makeRng } from '../engine/random.js';
 import { SHAPES, flatten } from '../engine/shapeLibrary.js';
@@ -277,12 +278,21 @@ function scissorHalf(sign) {
   neck.lineTo(0.4, -0.3 * sign);
   neck.lineTo(0.0, -0.08 * sign);
   neck.lineTo(-0.04, 0.07 * sign);
-  return { blade: extrude(blade, 0.03, 0.012), handle: extrude(handle, 0.12, 0.04), neck: extrude(neck, 0.1, 0.035) };
+  // decorative scissors (round 47): the same blade with a zigzag cutting edge
+  const fancy = new THREE.Shape();
+  fancy.moveTo(0.12, -0.02 * sign);
+  for (let i = 1; i <= 14; i++) { const t = i / 14; fancy.lineTo(0.12 - 1.07 * t, (-0.02 + 0.014 * t + (i % 2 ? 0.035 : 0)) * sign); }
+  fancy.quadraticCurveTo(-1.12, 0.0, -1.08, 0.07 * sign);
+  fancy.quadraticCurveTo(-1.0, 0.12 * sign, -0.75, 0.135 * sign);
+  fancy.lineTo(-0.02, 0.18 * sign);
+  fancy.lineTo(0.12, -0.02 * sign);
+  return { blade: extrude(blade, 0.03, 0.012), fancyBlade: extrude(fancy, 0.03, 0.012), handle: extrude(handle, 0.12, 0.04), neck: extrude(neck, 0.1, 0.035) };
 }
 
 const PIVOT_Z = 1.15;
 /** `openRef.current` (0..1) is read every frame, so snipping never re-renders React. */
-export function Scissors({ openRef }) {
+/** `fancy` (round 47): the decorative scissors – purple handles and wavy, gold-coloured blades. */
+export function Scissors({ openRef, fancy = false }) {
   const a = useMemo(() => scissorHalf(1), []);
   const b = useMemo(() => scissorHalf(-1), []);
   const ra = useRef(), rb = useRef();
@@ -296,9 +306,9 @@ export function Scissors({ openRef }) {
   const half = (geo, side, ref) => (
     <group ref={ref}>
       <group rotation={[0, -PI2, 0]} position={[side * 0.035, 0, 0]}>
-        <mesh geometry={geo.blade} castShadow receiveShadow><meshStandardMaterial color="#8f9ba5" roughness={0.42} metalness={0.35} /></mesh>
-        <mesh geometry={geo.neck} position={[0, 0, side * 0.03]} castShadow receiveShadow><SkinPlastic skin={skin} color={skin.scissors} rough={0.45} coat={0.3} /></mesh>
-        <mesh geometry={geo.handle} position={[0, 0, side * 0.03]} castShadow receiveShadow><SkinPlastic skin={skin} color={skin.scissors} rough={0.45} coat={0.3} /></mesh>
+        <mesh geometry={fancy ? geo.fancyBlade : geo.blade} castShadow receiveShadow><meshStandardMaterial color={fancy ? '#c9a227' : '#8f9ba5'} roughness={fancy ? 0.3 : 0.42} metalness={fancy ? 0.7 : 0.35} /></mesh>
+        <mesh geometry={geo.neck} position={[0, 0, side * 0.03]} castShadow receiveShadow><SkinPlastic skin={skin} color={fancy ? '#7b4bb7' : skin.scissors} rough={0.45} coat={0.3} /></mesh>
+        <mesh geometry={geo.handle} position={[0, 0, side * 0.03]} castShadow receiveShadow><SkinPlastic skin={skin} color={fancy ? '#7b4bb7' : skin.scissors} rough={0.45} coat={0.3} /></mesh>
       </group>
     </group>
   );
@@ -310,6 +320,39 @@ export function Scissors({ openRef }) {
         <cylinderGeometry args={[0.075, 0.075, 0.2, 24]} />
         <meshStandardMaterial color="#ead2b8" roughness={0.5} />
       </mesh>
+    </group>
+  );
+}
+
+/**
+ * Rubber stamp (round 47, stamp set): a wooden block with a round knob, the rubber underneath wet with ink in the
+ * current colour, and the chosen design drawn on top of the block (like the picture on a real stamp).
+ */
+export function RubberStamp({ color, design }) {
+  const skin = useSkin();
+  const top = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e9d3ad'; g.fillRect(0, 0, 128, 128);
+    g.drawImage(stampMask(design, 96), 16, 16);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#5b3a1e'; g.fillRect(16, 16, 96, 96);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, [design]);
+  const wood = skin.wood;
+  return (
+    <group>
+      {/* rubber with ink */}
+      <mesh position={[0, 0, 0.03]} castShadow receiveShadow><boxGeometry args={[0.74, 0.74, 0.06]} /><meshStandardMaterial color={color} roughness={0.85} /></mesh>
+      {/* wooden block, the design on its top */}
+      <mesh position={[0, 0, 0.19]} castShadow receiveShadow>
+        <boxGeometry args={[0.8, 0.8, 0.26]} />
+        <meshStandardMaterial attach="material-0" color={wood} roughness={0.6} /><meshStandardMaterial attach="material-1" color={wood} roughness={0.6} />
+        <meshStandardMaterial attach="material-2" color={wood} roughness={0.6} /><meshStandardMaterial attach="material-3" color={wood} roughness={0.6} />
+        <meshStandardMaterial attach="material-4" map={top} roughness={0.6} /><meshStandardMaterial attach="material-5" color={wood} roughness={0.6} />
+      </mesh>
+      {/* neck and knob */}
+      <Lathe pts={[[0.16, 0.32], [0.11, 0.38], [0.09, 0.55], [0.14, 0.62], [0.22, 0.72], [0.24, 0.82], [0.2, 0.92], [0.1, 0.97], [0, 0.98]]}><SkinPlastic skin={skin} color={skin === TOOL_CLASSIC ? '#7a1730' : skin.body} rough={0.35} coat={0.5} /></Lathe>
     </group>
   );
 }

@@ -1,3 +1,4 @@
+import { edgePeriod } from '../engine/edges.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -72,7 +73,7 @@ function rayToCanvas(face, sx, ray) {
 let deskRays = [];
 export function cardCutOnDesk(kind, ray) {
   const s = st(), paper = s.paper;
-  if (s.tool !== 'scissors' || paper.pendingTape || paper.choice) return;
+  if (!cutsCard(s.tool, paper) || paper.choice) return;
   if (kind === 'down') { deskRays = [ray.clone()]; return; }
   if (!pointer.down) return;
   const c = paper.cutting;
@@ -81,12 +82,17 @@ export function cardCutOnDesk(kind, ray) {
     if (p) paper.addCutPoint(c.anchor.face, p);
   } else if (deskRays.length < 500) deskRays.push(ray.clone());
 }
+/** Cuts the card: the scissors (when no tape waits to be cut) or the decorative scissors (round 47). */
+const cutsCard = (tool, paper) => (tool === 'scissors' && !paper.pendingTape) || (tool === 'fancyScissors' && !paper.pendingTape);
+let cutSeed = 1;
 /** Starts a card cut at a point on a face, adding the path already drawn over the desk in front of it. */
 function startCardCut(face, pt) {
-  const paper = st().paper;
+  const s = st(), paper = s.paper;
   const before = pointer.down ? deskRays.map((r) => rayToCanvas(face, pt.x, r)).filter(Boolean) : [];
   deskRays = [];
-  paper.beginCut(face, before[0] || pt);
+  // decorative scissors: the cut gets the chosen edge (a torn edge is different on every cut: new seed)
+  const deco = s.tool === 'fancyScissors' ? { edge: s.edge, period: edgePeriod(s.edgeSize), seed: ++cutSeed * 7919 } : null;
+  paper.beginCut(face, before[0] || pt, deco);
   for (const p of before.slice(1)) paper.addCutPoint(face, p);
   paper.addCutPoint(face, pt);
   paper.cutting.anchor = { face, x: pt.x };
@@ -254,7 +260,8 @@ function handleDown(face, pt) {
   const s = st(), paper = s.paper, tool = s.tool;
   if (paper.choice) { if (paper.chooseCutPiece(paper.pieceAt(face, pt))) s.markDirty(); return; }
   if (!tool) return;
-  if (tool === 'scissors' && !paper.pendingTape) { deskRays = []; startCardCut(face, pt); return; }
+  if (cutsCard(tool, paper)) { deskRays = []; startCardCut(face, pt); return; }
+  if (tool === 'fancyScissors') { s.showToast('Cut the tape with the plain scissors – the decorative ones are for the card.', 'error'); return; }
   if (tool === 'shapes' || tool === 'text') { shapeDown(face, pt); return; }
   if (!paper.isOnPaper(face, pt)) return;
   if (DRAW_TOOLS[tool] || tool === 'eraser') {
@@ -286,6 +293,11 @@ function handleDown(face, pt) {
     paper.placeSticker(face, s.stickerId, pt.x, pt.y, s.stickerSize, (s.stickerRot * Math.PI) / 180);
     pointer.placedAt = performance.now();
     s.markDirty();
+  } else if (tool === 'stamp') {
+    // round 47: every press is a new print – how it comes out depends on the ink (engine/stamps.js)
+    paper.placeStamp(face, { id: s.stampId, x: pt.x, y: pt.y, size: s.stampSize, color: s.color, ink: s.stampInk, tilt: s.stampTilt });
+    pointer.placedAt = performance.now();
+    s.markDirty();
   }
 }
 
@@ -293,7 +305,7 @@ function handleMove(face, pt) {
   const s = st(), paper = s.paper, tool = s.tool;
   if (paper.choice) { paper.hoverPiece(paper.pieceAt(face, pt)); return; }
   if (!tool) return;
-  if (tool === 'scissors' && !paper.pendingTape) {
+  if (cutsCard(tool, paper)) {
     if (paper.cutting) paper.addCutPoint(face, pt);
     else if (pointer.down) startCardCut(face, pt); // came in from the desk
     return;
@@ -311,6 +323,8 @@ function handleMove(face, pt) {
     if (pointer.drawing) paper.setGhost({ kind: 'tapecut', face, A: pointer.cutStart, B: pt });
   } else if (tool === 'sticker') {
     paper.setGhost({ kind: 'sticker', face, id: s.stickerId, x: pt.x, y: pt.y, size: s.stickerSize, rot: (s.stickerRot * Math.PI) / 180 });
+  } else if (tool === 'stamp') {
+    paper.setGhost({ kind: 'stamp', face, id: s.stampId, x: pt.x, y: pt.y, size: s.stampSize, color: s.color });
   }
 }
 
@@ -341,7 +355,7 @@ function handleUp() {
     s.showToast('Now drag the scissors across the tape to cut it.');
   } else if (tool === 'scissors' && paper.pendingTape && wasDrawing) {
     finishTapeCut();
-  } else if (tool === 'scissors' && paper.cutting) {
+  } else if ((tool === 'scissors' || tool === 'fancyScissors') && paper.cutting) {
     pointer.snipUntil = performance.now() + 700;
     // a folded card: only the layer being cut is cut, never the half underneath
     const n = paper.finishCut({ onlyHalf: Math.abs(Math.abs(fold.cur[0]) - Math.abs(fold.cur[1])) > 0.98 });
