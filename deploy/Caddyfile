@@ -1,0 +1,19 @@
+# Caddy: automatic HTTPS (Let's Encrypt) in front of the GIFt it! web container.
+# Replace yourname.duckdns.org with your real domain, then: sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+yourname.duckdns.org {
+    encode zstd gzip
+
+    # Photos and cards can be up to about 12 MB; anything bigger is refused early.
+    request_body {
+        max_size 25MB
+    }
+
+    header {
+        # Browsers must always use HTTPS for this site (for a year, including subdomains).
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        # Do not announce the server software.
+        -Server
+    }
+
+    reverse_proxy 127.0.0.1:3000
+}

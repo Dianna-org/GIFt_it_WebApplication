@@ -19,6 +19,10 @@ Helper scripts (same idea as in CampusVirtualUPT):
 `deploy.sh` creates `.env` with a random `JWT_KEY` the first time and adds a random `PASSWORD_PEPPER` (keep it: changing it stops every password from working). Emails (codes, cards) go to a free test inbox at http://localhost:8025 unless you put Gmail settings in `.env` (steps in `.env.example`). Other ports: `WEB_PORT=3002 ./deploy.sh`,
 `FRONTEND_PORT=3002 BACKEND_PORT=5081 ./runlocal.sh`. Without the scripts: `docker compose up -d --build`.
 
+## Hosting on a server
+
+See [docs/HOSTING.md](docs/HOSTING.md) for the production setup (HTTPS, firewall, backups, secrets). Use `docker-compose.prod.yml` for a public server; `deploy.sh` is for your own computer.
+
 ## Test it
 
 ```bash

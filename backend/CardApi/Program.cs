@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using CardApi;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using MongoDB.Bson;
@@ -42,6 +43,21 @@ var codeKey = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetByte
 
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 25 * 1024 * 1024);
 
+// Hosting: the API sits behind Caddy -> nginx, so every request arrives from a private (Docker/host) address.
+// Read the real visitor address from X-Forwarded-For, but only when the sender is on a private network, so a
+// visitor cannot fake an address to get a fresh rate limit. Without this, every visitor shares one limit.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = null;
+    o.KnownProxies.Clear();
+    o.KnownNetworks.Clear();
+     o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse("10.0.0.0"), 8));
+    o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse("172.16.0.0"), 12));
+    o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse("192.168.0.0"), 16));
+    o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse("127.0.0.0"), 8));
+});
+
 builder.Services.AddSingleton<IMongoClient>(new MongoClient(mongoConn));
 builder.Services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(mongoDb));
 builder.Services.AddSingleton(sp => sp.GetRequiredService<IMongoDatabase>().GetCollection<User>("users"));
@@ -80,6 +96,8 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
+
+app.UseForwardedHeaders(); // must run before the rate limiter reads the client address
 
 app.UseCors();
 app.UseRateLimiter();
