@@ -1,50 +1,46 @@
 # CI/CD and deployment (all free)
 
-## 1. CI – already set up
-`.github/workflows/ci.yml` runs on every push and pull request:
+## 1. CI – tests on every push
+`.github/workflows/ci.yml` runs on every push and pull request (GitHub Actions; free for public repositories, and private
+ones get free minutes every month):
 1. ASP.NET unit tests (`docker build --target test backend`)
 2. React unit tests (`docker build --target test frontend`)
-3. Starts the full stack with Docker Compose and runs `scripts/smoke-test.sh`
+3. Checks that `docker-compose.prod.yml` is valid
+4. Starts the full stack with `./deploy.sh` and runs `scripts/smoke-test.sh`
 
-Push the project to a **public** GitHub repository (GitHub Actions is free for public repos) and the workflow runs by itself. A red ✗ means do not deploy.
+A red ✗ on GitHub means: do not deploy that version. The workflow only tests; it never deploys anything.
 
-## 2. CD – release gate
-`.github/workflows/release.yml` runs when you push a tag like `v1.0.0`: it repeats all tests and **only if they pass** publishes `card-studio-backend` and `card-studio-frontend` images to GitHub Container Registry (free).
-
+## 2. CD – deploying a new version
+Deployment is done by hand on the server, only after CI is green (steps in [HOSTING.md](HOSTING.md)):
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+cd ~/giftit && git pull
+docker compose -f docker-compose.prod.yml up -d --build
 ```
+Make a backup first (`scripts/backup.sh`).
 
 ## 3. Pre-deploy checklist ("safe to deploy")
-- [ ] CI is green on `main`.
-- [ ] `JWT_KEY` is a new random 32+ byte secret, never committed (`.env` is git-ignored).
-- [ ] Site is served over HTTPS only.
-- [ ] MongoDB is not reachable from the internet (compose publishes no Mongo port; on Atlas use an IP allow-list + strong user).
-- [ ] `Cors__Origins` equals your real site URL.
-- [ ] You tried: register, under-14 sign-up refused, save, reopen, delete, GIF export, on a phone and a laptop.
-- [ ] Privacy policy + terms page (you collect email and birth date; see the age note below).
-- [ ] Backups: `docker compose exec mongo mongodump --archive > backup.archive` weekly (or Atlas backups).
+- [ ] CI is green for the commit you deploy.
+- [ ] The server's `.env` was made with `scripts/make-secrets.sh` (random `JWT_KEY`, `PASSWORD_PEPPER`, `MONGO_ROOT_PASSWORD`) and is never committed (`.env` is git-ignored).
+- [ ] The site is served over HTTPS only (Caddy, `deploy/Caddyfile`).
+- [ ] MongoDB is not reachable from the internet (`docker-compose.prod.yml` publishes no Mongo port and needs a password).
+- [ ] `PUBLIC_URL` in `.env` is the real site address (it is also used for CORS and for shared-card links).
+- [ ] You tried: sign-up with the email code, under-14 sign-up refused, save, reopen, delete, picture + GIF export, sending a card, on a phone and a laptop.
+- [ ] Privacy policy and terms pages open (`/privacy.html`, `/terms.html`).
+- [ ] Backups run (`scripts/backup.sh`, weekly cron job) and one restore was tested.
 
 ## 4. Where to run it for free
 Free tiers change, so check each provider's current terms before relying on them.
 
-**Option A – one free VM running the same Docker Compose (simplest, closest to local).**
-Oracle Cloud "Always Free" VM (needs a card for identity verification, not charged for free resources) or any VM you already have:
-```bash
-git clone <your repo> && cd birthday-card-app
-cp .env.example .env && nano .env        # set JWT_KEY
-docker compose up -d --build
-```
-Put Caddy (free, automatic HTTPS) in front, with a free domain/subdomain (e.g. DuckDNS):
-```
-yourname.duckdns.org { reverse_proxy localhost:3000 }
-```
-Change the compose `ports` of `web` to `127.0.0.1:3000:80` so only Caddy is public.
+**Option A – one free VM running Docker Compose (what this project uses).**
+Oracle Cloud "Always Free" VM (or any VM), `docker-compose.prod.yml`, Caddy for HTTPS and a free DuckDNS domain.
+All steps: [HOSTING.md](HOSTING.md).
 
 **Option B – split free tiers.**
 - Database: MongoDB Atlas free cluster (M0).
-- API: a free container host such as Render (free web services sleep when idle, so the first request is slow). Set `Mongo__ConnectionString`, `Jwt__Key`, `Cors__Origins`.
+- API: a free container host such as Render (free web services sleep when idle, so the first request is slow). Set `Mongo__ConnectionString`, `Jwt__Key`, `Security__PasswordPepper`, `Smtp__*`, `App__PublicUrl`, `Cors__Origins`.
 - Frontend: Netlify / Cloudflare Pages / Vercel free tier. Build with `VITE_API_URL=https://your-api.example.com/api npm run build`.
 
-## 5. Age requirement note
-The brief says accounts need age 14+. Under GDPR the age of digital consent is set per country (16 by default, member states may lower it to as low as 13). I believe Romania uses 16 – **please confirm with your instructor or a lawyer** before a public launch. If it is 16, change `AgeRules.MinimumAge` in `backend/CardApi/Rules.cs`, the form text in `ui/Modals.jsx`, and the tests.
+## 5. Age requirement
+Accounts need age 14+ (decided for this project; checked in the form and on the server, `backend/CardApi/Rules.cs`,
+covered by tests). Under GDPR the age of digital consent is set per country (16 by default, member states may lower it
+to 13), so for a real public launch outside a class project, check it again for the countries you target.

@@ -14,4 +14,4 @@ cp .env.production.example .env
 sed -i "s|^JWT_KEY=.*|JWT_KEY=$JWT|; s|^PASSWORD_PEPPER=.*|PASSWORD_PEPPER=$PEP|; s|^MONGO_ROOT_PASSWORD=.*|MONGO_ROOT_PASSWORD=$MONGO_PW|" .env
 chmod 600 .env
 echo "Created .env with new secrets (permissions 600)."
-echo "Now edit .env: set PUBLIC_URL and the SMTP_* values."
+echo "Now edit .env: set PUBLIC_URL and SMTP_PASSWORD (the Gmail App Password)."

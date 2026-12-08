@@ -37,7 +37,7 @@
 Compare free competitors (Canva, Adobe Express, Piktochart etc.) honestly: you will not beat them on templates. You win on **feel** (the 3D desk, real tool behaviour, animations). Sell the feeling.
 
 ## Legal basics before a public launch
-- Privacy policy and terms (what you store: email, display name, birth date, cards).
+- Privacy policy and terms (what you store: email, display name, birth date, cards) – drafts in `frontend/public/privacy.html` and `terms.html`.
 - Cookie/storage notice if you add analytics.
-- Age rules (see CI-CD-AND-DEPLOYMENT.md §5).
+- Age rules: accounts are 14+ (see CI-CD-AND-DEPLOYMENT.md §5).
 - A way to delete an account and all its cards on request (not built yet – add `DELETE /api/me`).

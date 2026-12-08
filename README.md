@@ -31,7 +31,7 @@ docker build --target test frontend    # React unit tests (tape cutting, text fi
 scripts/smoke-test.sh                  # end-to-end API checks against the running stack
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the same three steps on every push.
+GitHub Actions (`.github/workflows/ci.yml`) runs the same three steps on every push (plus a check of `docker-compose.prod.yml`). It only tests; it deploys nothing.
 
 ## How to use the app
 

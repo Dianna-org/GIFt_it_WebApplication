@@ -4,62 +4,68 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy policy – GIFt it!</title>
+  <link rel="icon" href="/logo.jpeg">
   <style>
-    body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; background: #fffdf8; }
     h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 1.6rem; }
-    .todo { background: #fff3b0; padding: 0 .2em; }
+    a { color: #b4235a; }
   </style>
 </head>
 <body>
   <p><a href="/">← Back to GIFt it!</a></p>
   <h1>Privacy policy</h1>
-  <p>Last updated: <span class="todo">[DATE]</span></p>
-  <p>GIFt it! is a birthday card app. This page explains what information the app keeps, why, and how to ask us about it. It is a student project run by <span class="todo">[YOUR NAME / TEAM]</span>.</p>
+  <p>Last updated: 8 December 2026</p>
+  <p>GIFt it! is a birthday card app. This page explains what information the app keeps, why, and how to ask us about it. It is a student project run by the GIFt it! team.</p>
 
   <h2>1. Who is responsible</h2>
-  <p>Controller: <span class="todo">[YOUR NAME / TEAM]</span>. Contact for privacy questions and requests: <span class="todo">[YOUR CONTACT EMAIL]</span>.</p>
+  <p>Controller: the GIFt it! team. Contact for privacy questions and requests: <a href="mailto:gift.it.creatively@gmail.com">gift.it.creatively@gmail.com</a>.</p>
 
   <h2>2. What we collect</h2>
   <ul>
-    <li><strong>Account details:</strong> display name, email address, birth date (used only to check the minimum age of 14), and a password. Passwords are never stored in readable form; we keep only a one-way hash.</li>
-    <li><strong>Email verification:</strong> a 6-digit code is sent to your address when you sign up. Until you enter it, the sign-up is kept only for a short time and then deleted automatically.</li>
+    <li><strong>Account details:</strong> display name, email address, birth date (used to check the minimum age of 14), and a password. Passwords are never stored in readable form; we keep only a one-way hash (Argon2id with a random salt).</li>
+    <li><strong>Email verification:</strong> a 6-digit code is sent to your address when you sign up. Until you enter it, the sign-up is kept for at most 15 minutes and then deleted automatically.</li>
     <li><strong>Your cards:</strong> the pictures, layers, texts, shapes, colours and card settings you save to your portfolio (up to 20 cards per account).</li>
-    <li><strong>Profile photo and gift points:</strong> only if you add a photo or buy items in the shop.</li>
+    <li><strong>Profile photo, gift points and shop items:</strong> the photo only if you add one; your gift points and the items you got in the shop.</li>
+    <li><strong>Account activity:</strong> when you last used the app (gift points expire after 30 days without any use), how many wrong passwords were typed in a row (to lock the account for a while after too many), and when you sent cards by email (at most 10 a day, to stop spam).</li>
     <li><strong>Shared links:</strong> if you share a card by link, a picture of it is kept for 30 days and then deleted automatically.</li>
-    <li><strong>Emails the app sends:</strong> sign-up codes, account confirmations and cards you send to someone.</li>
+    <li><strong>Emails the app sends:</strong> sign-up codes, account confirmations and cards you send to someone. When you send a card by email, the address you type is used only to send that email and is not saved.</li>
   </ul>
-  <p>Downloads of pictures and GIFs are made in your browser. We do not receive or store them unless you save or share the card.</p>
+  <p>Downloads of pictures and GIFs are made in your browser. We do not receive or store them unless you save or share the card. Pictures you add to a card are checked for inappropriate content inside your browser; they are not sent anywhere for that check.</p>
 
   <h2>3. Why we use it</h2>
-  <p>To run your account and your portfolio, to send the emails you ask for, to protect accounts (for example by locking them after repeated wrong passwords), and to keep the service safe. We do not sell your data and we do not show advertising.</p>
+  <p>To run your account and your portfolio, to send the emails you ask for, to protect accounts (for example by locking them after repeated wrong passwords), and to keep the service safe. We do not sell your data, we do not show advertising and we do not use tracking or analytics.</p>
 
   <h2>4. Storage on your device</h2>
-  <p>To keep you logged in, the app stores a login token in your browser's local storage. It expires after 7 days. Logging out removes it. The app also remembers some display settings such as the background colour.</p>
+  <p>To keep you logged in, the app stores a login token and your account name in your browser's local storage. The token expires after 7 days. Logging out removes it. The app also remembers some display settings, such as the background colour and the look of the tools. The app does not use cookies.</p>
 
   <h2>5. Who else processes data</h2>
   <ul>
-    <li>The server hosting provider: <span class="todo">[HOSTING PROVIDER]</span>.</li>
-    <li>The email provider that sends the app's emails: <span class="todo">[EMAIL PROVIDER]</span>.</li>
+    <li>The server hosting provider: Oracle Cloud (Oracle Cloud Infrastructure).</li>
+    <li>The email provider that sends the app's emails: Google (Gmail).</li>
   </ul>
+  <p>Fonts, pictures and all other parts of the app are served from our own server; no other services are contacted while you use the app.</p>
 
   <h2>6. How long we keep it</h2>
   <ul>
     <li>Account and cards: until you delete the cards, or ask us to delete the account.</li>
-    <li>Unverified sign-ups: a short time, then deleted automatically.</li>
+    <li>Unverified sign-ups: at most 15 minutes, then deleted automatically.</li>
     <li>Shared card links: 30 days.</li>
-    <li>Server logs: <span class="todo">[e.g. 7 days]</span>, then deleted.</li>
+    <li>Server logs (technical records of requests and errors): kept only until the log files are rotated – each part of the app keeps at most about 30 MB of logs, and older entries are overwritten automatically, usually within a few weeks.</li>
+    <li>Backups of the database: the newest 14 weekly backups, so data deleted from the app disappears from the backups within about 14 weeks.</li>
   </ul>
 
   <h2>7. Your rights</h2>
-  <p>You can see, correct and delete your cards in the app at any time. To have your account and all your data deleted, email us at <span class="todo">[YOUR CONTACT EMAIL]</span> from the address on the account. You can also ask for a copy of your data or object to how it is used.</p>
+  <p>You can see, correct and delete your cards in the app at any time. To have your account and all your data deleted, email us at <a href="mailto:gift.it.creatively@gmail.com">gift.it.creatively@gmail.com</a> from the address on the account. You can also ask for a copy of your data or object to how it is used. You may also complain to your country's data protection authority.</p>
 
   <h2>8. Children</h2>
-  <p>You must be at least 14 years old to create an account. We do not knowingly collect data from younger children. If you think a younger child has signed up, contact us and we will delete the account.</p>
+  <p>You must be at least 14 years old to create an account. We do not knowingly collect data from younger children. Younger children can still make and download cards without an account. If you think a younger child has signed up, contact us and we will delete the account.</p>
 
   <h2>9. Security</h2>
-  <p>The site uses HTTPS, strict security headers, hashed passwords and a database that is not reachable from the internet. No system is perfectly secure, so please use a password you do not use elsewhere.</p>
+  <p>The site uses HTTPS, strict security headers, hashed passwords and a database that is protected by a password and not reachable from the internet. No system is perfectly secure, so please use a password you do not use elsewhere.</p>
 
   <h2>10. Changes</h2>
   <p>If this policy changes, the date at the top changes too.</p>
+
+  <p><a href="/terms.html">Terms of use</a></p>
 </body>
 </html>

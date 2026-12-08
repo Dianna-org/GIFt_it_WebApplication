@@ -1,0 +1,38 @@
+# Runs all tests on every push and pull request (free on GitHub Actions). It only tests – it deploys nothing.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Backend unit tests (xUnit)
+        run: docker build --target test backend
+
+      - name: Frontend unit tests (Vitest)
+        run: docker build --target test frontend
+
+      - name: Production compose file is valid
+        run: |
+          # dummy values, only so the file can be checked; the real ones live in the server's .env
+          JWT_KEY=x PASSWORD_PEPPER=x MONGO_ROOT_PASSWORD=x SMTP_HOST=x PUBLIC_URL=https://example.org \
+            docker compose -f docker-compose.prod.yml config --quiet
+
+      - name: Start the app (deploy.sh makes a .env with random secrets)
+        run: ./deploy.sh
+
+      - name: End-to-end smoke test
+        run: scripts/smoke-test.sh
+
+      - name: Logs if something failed
+        if: failure()
+        run: docker compose logs --tail=200

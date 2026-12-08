@@ -71,6 +71,15 @@ export function Menu() {
         <button className="btn wide" onClick={async () => { if (!hasWork() || await confirmDiscard('Start a new blank card? Unsaved changes will be lost.')) { useStore.getState().newCard(); setMenu(false); } }}>New blank card</button>
         <button className="btn wide danger" onClick={() => { setMenu(false); eraseAllWithConfirm(); }}>Erase all</button>
       </section>
+
+      {/* hosting: the legal pages (frontend/public), in a new tab so an unsaved card is never lost */}
+      <p className="legal-links muted">
+        <a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a>
+        <span aria-hidden="true"> · </span>
+        <a href="/terms.html" target="_blank" rel="noopener">Terms of use</a>
+        <span aria-hidden="true"> · </span>
+        <a href="mailto:gift.it.creatively@gmail.com">Contact</a>
+      </p>
     </aside>
   );
 }

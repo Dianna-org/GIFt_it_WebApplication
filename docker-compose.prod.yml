@@ -1,3 +1,5 @@
+name: giftit-prod
+
 # Production stack for a public server. Use it INSTEAD of docker-compose.yml:
 #   docker compose -f docker-compose.prod.yml up -d --build
 # Differences from the local file: MongoDB needs a password and is not reachable from outside,
@@ -42,7 +44,7 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-}
-      App__PublicUrl: ${PUBLIC_URL:?Set PUBLIC_URL in .env, for example https://yourname.duckdns.org}
+      App__PublicUrl: ${PUBLIC_URL:?Set PUBLIC_URL in .env, for example https://YOUR-DOMAIN.duckdns.org}
       Cors__Origins: ${PUBLIC_URL:?Set PUBLIC_URL in .env}
     depends_on:
       mongo:
