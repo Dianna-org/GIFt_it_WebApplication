@@ -1,0 +1,66 @@
+name: giftit-prod
+
+# Production stack for a public server. Use it INSTEAD of docker-compose.yml:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Differences from the local file: MongoDB needs a password and is not reachable from outside,
+# no test mail inbox, the web container listens only on 127.0.0.1 (Caddy adds HTTPS in front),
+# secrets are required (the stack refuses to start without them), and logs are size-limited.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-giftit}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env (see scripts/make-secrets.sh)}
+    volumes:
+      - mongo-data:/data/db
+    # no "ports:" here: the database is never reachable from outside the Docker network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      Mongo__ConnectionString: mongodb://${MONGO_ROOT_USER:-giftit}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongo:27017/?authSource=admin
+      Mongo__Database: birthdaycards
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env (see scripts/make-secrets.sh)}
+      Security__PasswordPepper: ${PASSWORD_PEPPER:?Set PASSWORD_PEPPER in .env (see scripts/make-secrets.sh)}
+      Smtp__Host: ${SMTP_HOST:?Set SMTP_HOST in .env (see .env.production.example)}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__User: ${SMTP_USER:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-}
+      App__PublicUrl: ${PUBLIC_URL:?Set PUBLIC_URL in .env, for example https://YOUR-DOMAIN.duckdns.org}
+      Cors__Origins: ${PUBLIC_URL:?Set PUBLIC_URL in .env}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    # only this computer can reach the website; Caddy (HTTPS) is the public entry point
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - api
+
+volumes:
+  mongo-data:

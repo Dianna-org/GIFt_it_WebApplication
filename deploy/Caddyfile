@@ -1,0 +1,20 @@
+# Caddy: automatic HTTPS (Let's Encrypt) in front of the GIFt it! web container.
+# BEFORE USING: replace YOUR-DOMAIN.duckdns.org on the line below with the real domain (the only place in this file),
+# then: sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+YOUR-DOMAIN.duckdns.org {
+    encode zstd gzip
+
+    # Same limit as nginx and the API (25 MB): shared cards are at most 8 MB, saved cards a few MB.
+    request_body {
+        max_size 25MB
+    }
+
+    header {
+        # Browsers must always use HTTPS for this site (for a year, including subdomains).
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        # Do not announce the server software.
+        -Server
+    }
+
+    reverse_proxy 127.0.0.1:3000
+}

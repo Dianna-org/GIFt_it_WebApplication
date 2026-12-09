@@ -442,3 +442,7 @@ body.zoom-panning, body.zoom-panning .desk canvas { cursor: grabbing !important;
 .stamp-grid .stk img { padding: 4px; box-sizing: border-box; }
 .check { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
 .small-note { font-size: 12px; margin: 0 0 4px; }
+/* hosting: links to the privacy policy and terms (menu bottom, sign-up form) */
+.legal-links { font-size: 12px; margin: 22px 0 0; text-align: center; line-height: 1.5; }
+form .legal-links { margin: 4px 0 8px; text-align: left; }
+.legal-links a { color: inherit; text-decoration: underline; }

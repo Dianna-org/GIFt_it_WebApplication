@@ -14,6 +14,13 @@ PW='purple-otter-banjo-42' # a password that passes the round 44 rules
 body() { echo "{\"title\":\"$1\",\"cardSize\":\"a4\",\"background\":\"#fde9a0\",\"image\":\"$PNG\",\"thumbnail\":\"data:image/jpeg;base64,AAAA\",\"texts\":[\"$2\"],\"layers\":{\"inInk\":\"$PNG\",\"cut\":\"$PNG\"}}"; }
 tok() { python3 -c "import sys,json;print(json.load(sys.stdin)['token'])"; }
 MAILPIT="${MAILPIT_URL:-http://localhost:8025}"
+# hosting: run a mongosh command in the stack's database. Works for the local stack and for the production stack
+# (where MongoDB needs the root password, read inside the container): SMOKE_COMPOSE="docker compose -f docker-compose.prod.yml"
+mq() {
+  ${SMOKE_COMPOSE:-docker compose} exec -T mongo sh -c 'if [ -n "${MONGO_INITDB_ROOT_USERNAME:-}" ]; then
+      exec mongosh "mongodb://$MONGO_INITDB_ROOT_USERNAME:$MONGO_INITDB_ROOT_PASSWORD@localhost:27017/birthdaycards?authSource=admin" --quiet --eval "$1"
+    else exec mongosh birthdaycards --quiet --eval "$1"; fi' sh "$1"
+}
 # round 46: the newest sign-up code emailed to $1 (read from the Mailpit test inbox)
 code_for() {
   for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -114,7 +121,7 @@ reg() { curl -s -X POST "$BASE/auth/register" -H "$H" -d "{\"email\":\"$1$uniq@t
 check "short password refused"     "at least 10" "$(reg w1 short123)"
 check "common password refused"    "too easy" "$(reg w2 password123)"
 LK="$(signup "lock$uniq@t.io" Sec)"
-check "argon2id + salt in database" '$argon2id$v=19$m=65536,t=3,p=1$' "$(docker compose exec -T mongo mongosh birthdaycards --quiet --eval "db.users.findOne({Email:'lock$uniq@t.io'}).PasswordHash" 2>&1)"
+check "argon2id + salt in database" '$argon2id$v=19$m=65536,t=3,p=1$' "$(mq "db.users.findOne({Email:'lock$uniq@t.io'}).PasswordHash" 2>&1)"
 BAD() { curl -s -X POST "$BASE/auth/login" -H "$H" -d "{\"email\":\"lock$uniq@t.io\",\"password\":\"wrong-$1\"}"; }
 for i in 1 2 3 4; do BAD $i > /dev/null; done
 check "5th wrong password locks"   "Too many wrong passwords" "$(BAD 5)"
@@ -124,9 +131,9 @@ HD="$(curl -sI "${BASE%/api}/")"
 check "content security policy"    "Content-Security-Policy: default-src 'self'" "$HD"
 check "no nginx version shown"     "Server: nginx"$'\r' "$HD"
 LT="$(echo "$LK" | tok)"
-docker compose exec -T mongo mongosh birthdaycards --quiet --eval "db.users.updateOne({Email:'lock$uniq@t.io'},{\$set:{LastActiveAt:new Date(Date.now()-31*864e5)}})" > /dev/null
+mq "db.users.updateOne({Email:'lock$uniq@t.io'},{\$set:{LastActiveAt:new Date(Date.now()-31*864e5)}})" > /dev/null
 check "points expire after 30 days" '"points":0,' "$(curl -s "$BASE/account" -H "Authorization: Bearer $LT")"
-check "…and it is said once"        '"expiredPoints":100' "$(docker compose exec -T mongo mongosh birthdaycards --quiet --eval "db.users.updateOne({Email:'lock$uniq@t.io'},{\$set:{LastActiveAt:new Date(Date.now()-31*864e5),Points:100}})" > /dev/null; curl -s "$BASE/account" -H "Authorization: Bearer $LT")"
+check "…and it is said once"        '"expiredPoints":100' "$(mq "db.users.updateOne({Email:'lock$uniq@t.io'},{\$set:{LastActiveAt:new Date(Date.now()-31*864e5),Points:100}})" > /dev/null; curl -s "$BASE/account" -H "Authorization: Bearer $LT")"
 check "…not twice"                  '"expiredPoints":0' "$(curl -s "$BASE/account" -H "Authorization: Bearer $LT")"
 
 echo "Sending a card (round 46)"

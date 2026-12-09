@@ -123,6 +123,12 @@ export function AuthModal() {
             <small>You must be at least 14 to have an account. Younger kids can still make cards without one.</small>
           </div>
         )}
+        {mode === 'register' && (
+          <p className="legal-links muted">
+            By creating an account you agree to the <a href="/terms.html" target="_blank" rel="noopener">terms of use</a> and
+            the <a href="/privacy.html" target="_blank" rel="noopener">privacy policy</a>.
+          </p>
+        )}
         {err && <p className="error" role="alert">{err}</p>}
         <button className="btn primary wide" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Next: check my email'}</button>
         <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setErr(''); }}>

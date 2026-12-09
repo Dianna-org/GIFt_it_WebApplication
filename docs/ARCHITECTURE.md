@@ -18,7 +18,7 @@ nginx (static files + reverse proxy)  ──►  ASP.NET Core API  ──►  Mo
 - **Moderation**: `moderation.js` (word list) and `imageModeration.js` (nsfwjs, lazy-loaded).
 
 ## Backend (`backend/CardApi`)
-- Minimal API, JWT bearer auth, `PasswordHasher` (PBKDF2) for passwords, rate limiting on `/api/auth/*`, 12 MB body limit.
+- Minimal API, JWT bearer auth, passwords hashed with **Argon2id** (`Security.cs`: 64 MiB memory, 3 passes, random 16-byte salt + a secret pepper from `.env`; old PBKDF2 hashes from before round 44 are still accepted once and upgraded to Argon2id at that login), rate limiting on `/api/auth/*` per visitor IP (behind the proxy the real IP is read from `X-Forwarded-For`, trusted only from private addresses), 25 MB body limit (same in nginx and Caddy).
 - Collections: `users` (unique email index), `designs` (indexed by `userId`). A design stores a flattened PNG, the editable layers (`layers`: inObjects, inInk, inProtect, outObjects, outInk, outProtect, cut – only the used ones), a JPEG thumbnail, the typed texts (so the server can moderate them), card size and background.
 - Every design query filters by the JWT's user id, so portfolios are private. Slot limit = 20 per user.
 

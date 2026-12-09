@@ -69,3 +69,10 @@ MSA_Lab_requirements.txt
 App_Logo.jpeg
 ChooseDate.jpeg
 Logo_Title.jpeg
+
+# hosting
+backups/
+.env.prod
+
+# keep the production settings template in Git
+!.env.production.example
